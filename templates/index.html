@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Logo Processor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4f6f9;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .container {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.09);
+      padding: 40px;
+      max-width: 700px;
+      width: 100%;
+    }
+
+    h1 {
+      font-size: 1.7rem;
+      color: #1a1a2e;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: #666;
+      font-size: 0.95rem;
+      margin-bottom: 28px;
+    }
+
+    .upload-area {
+      border: 2px dashed #c0c7d4;
+      border-radius: 10px;
+      padding: 32px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      margin-bottom: 20px;
+    }
+
+    .upload-area:hover { border-color: #4f6ef7; }
+
+    .upload-area input[type="file"] {
+      display: none;
+    }
+
+    .upload-icon { font-size: 2.5rem; margin-bottom: 10px; }
+
+    .upload-label {
+      font-size: 1rem;
+      color: #444;
+    }
+
+    .upload-label span {
+      color: #4f6ef7;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #file-name {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: #888;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      background: #4f6ef7;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn:hover { background: #3a57d4; }
+    .btn:disabled { background: #a0aec0; cursor: not-allowed; }
+
+    #status {
+      margin-top: 20px;
+      padding: 14px 18px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      display: none;
+    }
+
+    .status-loading { background: #ebf4ff; color: #2b6cb0; }
+    .status-success { background: #f0fff4; color: #276749; }
+    .status-error   { background: #fff5f5; color: #c53030; }
+
+    .results {
+      margin-top: 28px;
+      display: none;
+    }
+
+    .results h2 {
+      font-size: 1.1rem;
+      color: #1a1a2e;
+      margin-bottom: 16px;
+    }
+
+    .output-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .output-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+      text-align: center;
+    }
+
+    .output-card img {
+      width: 100%;
+      height: 140px;
+      object-fit: contain;
+      background: #f8f9fa;
+      padding: 8px;
+    }
+
+    .output-card .card-label {
+      padding: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #444;
+      background: #f8f9fa;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .output-card a {
+      display: block;
+      padding: 7px;
+      font-size: 0.8rem;
+      background: #4f6ef7;
+      color: white;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .output-card a:hover { background: #3a57d4; }
+
+    .email-badge {
+      margin-top: 16px;
+      padding: 10px 16px;
+      background: #f0fff4;
+      border-radius: 8px;
+      color: #276749;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🖼️ Logo Processor</h1>
+    <p class="subtitle">Upload a logo or image — get Silhouette, Edge, and Grayscale outputs, emailed automatically.</p>
+
+    <div class="upload-area" onclick="document.getElementById('file-input').click()">
+      <div class="upload-icon">📂</div>
+      <label class="upload-label">
+        <span>Click to upload</span> or drag and drop
+      </label>
+      <p style="font-size:0.8rem;color:#999;margin-top:6px;">PNG, JPG, JPEG · Max 5 MB</p>
+      <input type="file" id="file-input" accept=".png,.jpg,.jpeg" onchange="onFileSelect(event)" />
+      <p id="file-name"></p>
+    </div>
+
+    <button class="btn" id="submit-btn" onclick="submitForm()" disabled>
+      ⚙️ Process Image
+    </button>
+
+    <div id="status"></div>
+
+    <div class="results" id="results">
+      <h2>✅ Processed Outputs</h2>
+      <div class="output-grid" id="output-grid"></div>
+      <div class="email-badge" id="email-badge"></div>
+    </div>
+  </div>
+
+  <script>
+    let selectedFile = null;
+
+    function onFileSelect(event) {
+      selectedFile = event.target.files[0];
+      if (selectedFile) {
+        document.getElementById('file-name').textContent = `Selected: ${selectedFile.name}`;
+        document.getElementById('submit-btn').disabled = false;
+      }
+    }
+
+    // Drag-and-drop support
+    const uploadArea = document.querySelector('.upload-area');
+    uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.style.borderColor = '#4f6ef7'; });
+    uploadArea.addEventListener('dragleave', () => { uploadArea.style.borderColor = '#c0c7d4'; });
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.style.borderColor = '#c0c7d4';
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        selectedFile = file;
+        document.getElementById('file-name').textContent = `Selected: ${file.name}`;
+        document.getElementById('submit-btn').disabled = false;
+      }
+    });
+
+    async function submitForm() {
+      if (!selectedFile) return;
+
+      const statusEl = document.getElementById('status');
+      const btn = document.getElementById('submit-btn');
+
+      btn.disabled = true;
+      statusEl.style.display = 'block';
+      statusEl.className = 'status-loading';
+      statusEl.textContent = '⏳ Processing your image... please wait.';
+      document.getElementById('results').style.display = 'none';
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      try {
+        const response = await fetch('/process', { method: 'POST', body: formData });
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.detail || 'Processing failed.');
+        }
+
+        statusEl.className = 'status-success';
+        statusEl.textContent = '✅ Processing complete!';
+
+        // Show output cards
+        const labels = { silhouette: 'Silhouette', border: 'Edge / Border', grayscale: 'Grayscale' };
+        const grid = document.getElementById('output-grid');
+        grid.innerHTML = '';
+
+        for (const [key, url] of Object.entries(data.download_urls)) {
+          const card = document.createElement('div');
+          card.className = 'output-card';
+          card.innerHTML = `
+            <img src="${url}" alt="${labels[key]}" />
+            <div class="card-label">${labels[key]}</div>
+            <a href="${url}" download="${key}.png">⬇ Download</a>
+          `;
+          grid.appendChild(card);
+        }
+
+        const emailBadge = document.getElementById('email-badge');
+        emailBadge.textContent = data.email_status === 'sent'
+          ? '📧 Email sent successfully with all 3 attachments!'
+          : `📧 Email status: ${data.email_status}`;
+
+        document.getElementById('results').style.display = 'block';
+
+      } catch (err) {
+        statusEl.className = 'status-error';
+        statusEl.textContent = `❌ Error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
